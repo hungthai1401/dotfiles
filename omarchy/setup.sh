@@ -281,9 +281,9 @@ step_helium() {
 	env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser helium.desktop
 	# Helium replaces the Google Chrome Omarchy installs. Web apps follow the
 	# default browser (omarchy-launch-webapp accepts helium), so nothing needs it.
-	if pacman -Q google-chrome >/dev/null 2>&1; then
-		sudo pacman -Rns --noconfirm google-chrome
-	fi
+	# Omarchy's remover also drops chrome-flags.conf and its /etc/opt/chrome
+	# policies, skips what is already gone, and leaves a non-Chrome default alone.
+	omarchy-remove-browser chrome
 }
 
 step_fonts() {
