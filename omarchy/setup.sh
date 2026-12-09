@@ -165,7 +165,7 @@ step_paseo() {
 step_tailscale() {
 	say 'Tailscale'
 	# Omarchy's installer also sets the operator, Taildrop and the bar item.
-	omarchy-installed-service-tailscale || omarchy-install-service-tailscale
+	omarchy-runs-tailscale || omarchy-install-service-tailscale
 }
 
 step_ibus() {
