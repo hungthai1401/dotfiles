@@ -16,7 +16,7 @@
 | `docker` | adds you to the docker group |
 | `datagrip` | restores DataGrip settings and `~/DataGripProjects` from the backup repo, runs it under XWayland, sets the VSCode keymap |
 | `chromium` | runs Chromium under XWayland (`--ozone-platform=x11`) |
-| `helium` | Helium as the default browser, under XWayland like Chromium (`config/helium-browser-flags.conf`) |
+| `helium` | Helium as the default browser, under XWayland like Chromium (`config/helium-browser-flags.conf`); removes Omarchy's Google Chrome |
 | `fonts` | `omarchy display text size 14` (shell and GTK at 14px, terminals at 11pt), then foot at 13pt |
 | `bar` | `config/omarchy/shell.json` |
 | `autostart` | starts Guong Than in the background from `~/.config/hypr/autostart.lua`, once it is installed |
