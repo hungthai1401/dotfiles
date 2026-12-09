@@ -5,8 +5,8 @@
 #   omarchy/setup.sh               all steps, in order
 #   omarchy/setup.sh ibus fonts    only these steps
 #
-# Steps: packages tools tailscale ibus shell ufw awake docker datagrip chromium
-#        helium fonts bar autostart nouveau
+# Steps: packages tools ai paseo tailscale ibus shell ufw awake docker datagrip
+#        chromium helium fonts bar autostart nouveau
 #
 # Named setup.sh, not install.sh, so the macOS fresh.sh (which runs every
 # */install.sh) leaves it alone. Files this replaces in ~ go to the Trash.
@@ -19,6 +19,11 @@ trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files/omarchy-setup-$(date +%Y
 text_size=14
 # foot, the default terminal, runs larger than the others.
 foot_font_size=13
+# Coding agents the ai step offers, by the names `omarchy install ai cli` takes.
+# ai_default starts ticked in the menu. AI_AGENTS="claude codex" skips the menu
+# and installs those; AI_AGENTS=none installs none.
+ai_agents=(claude codex opencode copilot cursor-agent amp crush grok)
+ai_default=claude,codex
 
 [ -d /usr/share/omarchy ] || {
 	echo 'This is not an Omarchy machine.' >&2
@@ -78,7 +83,7 @@ step_packages() {
 		yaml-language-server openfortivpn git-delta shellcheck shfmt httpie jless sd direnv \
 		entr watchexec hyperfine wget lsof strace bind mtr traceroute ncdu duf \
 		kubectx stern
-	# Apps from Omarchy's own repo and Arch.
+	# Apps from Omarchy's own repo and Arch. Coding agents are the ai step.
 	sudo pacman -S --needed --noconfirm helium-browser-bin zed omazed neovim mpv moonlight-qt \
 		freerdp fuse2 udiskie openbsd-netcat noto-fonts-cjk ttf-ia-writer
 	yay -S --needed --noconfirm --answerdiff None --answerclean None vikey datagrip datagrip-jre debtap
@@ -98,6 +103,36 @@ step_tools() {
 	# Same installer as ai/install.sh; it also adds dcg's Claude Code hook.
 	command -v dcg >/dev/null ||
 		curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/destructive_command_guard/main/install.sh?$(date +%s)" | bash -s -- --easy-mode
+}
+
+step_ai() {
+	say 'AI coding agents'
+	local picked a
+	if [ -n "${AI_AGENTS:-}" ]; then
+		picked=${AI_AGENTS//none/}
+	else
+		picked=$(gum choose --no-limit --selected="$ai_default" \
+			--header 'Coding agents to install (space toggles, enter confirms)' "${ai_agents[@]}") || return 0
+	fi
+	for a in $picked; do
+		if omarchy-install-ai-cli --check "$a" >/dev/null 2>&1; then
+			echo "$a is already installed"
+			continue
+		fi
+		# Omarchy's installer also sets up the account switcher, herdr hooks and a launcher.
+		omarchy-install-ai-cli "$a"
+	done
+}
+
+step_paseo() {
+	say 'Paseo desktop app'
+	# From the hungthai1401/app releases, extracted under ~/Applications/Paseo.
+	# Run omarchy/install-paseo.sh again to update it.
+	[ ! -e "$HOME/Applications/Paseo/current" ] || {
+		echo 'Paseo is already installed'
+		return 0
+	}
+	"$dir/install-paseo.sh"
 }
 
 step_tailscale() {
@@ -258,7 +293,7 @@ hl.config({
 EOF
 }
 
-steps=(packages tools tailscale ibus shell ufw awake docker datagrip chromium helium fonts bar autostart nouveau)
+steps=(packages tools ai paseo tailscale ibus shell ufw awake docker datagrip chromium helium fonts bar autostart nouveau)
 [ $# -eq 0 ] || steps=("$@")
 for s in "${steps[@]}"; do
 	declare -F "step_$s" >/dev/null || {

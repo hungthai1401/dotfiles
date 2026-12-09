@@ -6,6 +6,8 @@
 | --- | --- |
 | `packages` | pacman: zsh, the_silver_searcher, tinyxxd, glab, gitleaks, pass, kubectl, helm, ibus, plus dev CLIs (yq, gh, k9s, delta, shellcheck, httpie...) and apps (Helium, Zed, omazed, mpv, Moonlight, FreeRDP); the full list is in `setup.sh`. AUR: vikey, datagrip, datagrip-jre, debtap |
 | `tools` | transcrypt 2.3.2 (sha256 pinned) and dcg into `~/.local/bin` |
+| `ai` | coding agents through `omarchy install ai cli`, picked from a menu where Claude Code and Codex start ticked. `AI_AGENTS="claude codex"` skips the menu and `AI_AGENTS=none` installs none; the menu's list is `ai_agents` in `setup.sh` |
+| `paseo` | the Paseo desktop app from the `hungthai1401/app` releases, through `install-paseo.sh`; run that script again to update |
 | `tailscale` | Omarchy's own installer, which asks you to log in |
 | `ibus` | IBus with Vikey instead of Fcitx5: env files, `ibus-daemon.service` (panel icon in the Omarchy bar), Fcitx5 masked |
 | `shell` | Oh My Zsh with its plugins and the Dracula theme; `.zshrc` and `.zprofile` from the backup repo; login shell set to zsh |
@@ -40,7 +42,7 @@ Some things stay manual because they need a secret or a browser:
 
 - `glab auth login --hostname gitlab.ggg.com.vn`, plus the HTTPS line in `~/.git-credentials`
 - `git clone git@github.com:hungthai1401/password-store.git ~/.password-store` (needs the GPG key)
-- the Paseo AppImage in `~/Applications`
+- agent logins: `omarchy agent account copy <ssh-host>` copies them from the old machine over SSH, or sign in again with `omarchy agent account add`
 - Guong Than, the company app: a `.deb` from ggg.com.vn turned into a package with `debtap`; it is on no repo, so `setup.sh autostart` skips until it is installed
 - Rex: its pacman repo (`/etc/pacman.d/rex.conf`, included from `/etc/pacman.conf`), then `sudo pacman -S rex`
 - signing in to Superwhisper, which Omarchy installs and makes the dictation backend on its own
