@@ -16,7 +16,7 @@
 | `docker` | adds you to the docker group |
 | `datagrip` | restores DataGrip settings and `~/DataGripProjects` from the backup repo, runs it under XWayland, sets the VSCode keymap |
 | `chromium` | runs Chromium under XWayland (`--ozone-platform=x11`) |
-| `helium` | Helium as the default browser, under XWayland like Chromium (`config/helium-browser-flags.conf`); removes Omarchy's Google Chrome |
+| `helium` | Helium as the default browser, under XWayland like Chromium (`config/helium-browser-flags.conf`, plus `--force-device-scale-factor=1.2` where `GDK_SCALE` is 1); removes Omarchy's Google Chrome |
 | `fonts` | `omarchy display text size 14` (shell and GTK at 14px, terminals at 11pt), then foot at 13pt |
 | `bar` | `config/omarchy/shell.json` |
 | `autostart` | starts Guong Than in the background from `~/.config/hypr/autostart.lua`, once it is installed |
@@ -61,7 +61,7 @@ On Hyprland, IBus reaches GTK and Qt apps through their IM modules and X11 apps 
 
 - Java apps on the Wayland toolkit. DataGrip runs with `-Dawt.toolkit.name=XToolkit` so it goes through XIM.
 - Chromium on Wayland, even with `--gtk-version=4`. It runs under XWayland instead.
-- Chromium under XWayland is drawn at `GDK_SCALE`. Omarchy sets it to 2 in `~/.config/hypr/monitors.lua`; on a scale-1 monitor set `omarchy_gdk_scale = 1` there, or Chromium and other XWayland apps come out twice as big.
+- Chromium under XWayland is drawn at `GDK_SCALE`. Omarchy sets it to 2 until a scale is chosen in the top bar's monitor panel, then follows the lowest monitor scale. On a scale-1 monitor pick scale 1 there, or uncomment `hl.env("GDK_SCALE", "1")` in `~/.config/hypr/monitors.lua`; otherwise Chromium and other XWayland apps come out twice as big.
 - Paseo, an Electron app. It has no working path yet: it exits on Chromium switches it doesn't know, and under XWayland (forced through the environment) it takes no keyboard input at all. It stays on Wayland, without Vietnamese input.
 
 Fcitx5, Omarchy's default, does implement the Wayland protocol. To go back to it, see the comment in `config/environment.d/95-ibus.conf`.

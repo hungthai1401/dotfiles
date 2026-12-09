@@ -53,7 +53,12 @@ link_config() {
 # Copies config/$1 to ~/.config/${2:-$1}. For files that Omarchy or the app
 # rewrites in place, which would turn a symlink back into a plain file.
 copy_config() {
-	local home=".config/${2:-$1}" src="$dir/config/$1"
+	copy_file "$dir/config/$1" ".config/${2:-$1}"
+}
+
+# Copies $1 to ~/$2 unless they match, setting the old ~/$2 aside.
+copy_file() {
+	local src=$1 home=$2
 	! cmp -s "$src" "$HOME/$home" || return 0
 	set_aside "$home"
 	mkdir -p "$(dirname "$HOME/$home")"
@@ -275,8 +280,18 @@ step_helium() {
 		echo 'Helium is not installed; run the packages step first; skipping.' >&2
 		return 0
 	}
-	# Same reason as chromium: Vikey only reaches it through XIM.
-	copy_config helium-browser-flags.conf
+	# Same reason as chromium: Vikey only reaches it through XIM. Under XWayland
+	# Helium draws at GDK_SCALE (2 on a Retina screen), which is too small on a
+	# 1080p screen at scale 1, so only there it gets a 1.2 scale factor. The flag
+	# overrides GDK_SCALE, so it must stay off denser screens. Over SSH GDK_SCALE
+	# is not in the environment; the session's systemd environment has it.
+	local scale t
+	scale=${GDK_SCALE:-$(systemctl --user show-environment 2>/dev/null | sed -n 's/^GDK_SCALE=//p')}
+	t=$(mktemp)
+	cp "$dir/config/helium-browser-flags.conf" "$t"
+	[ "$scale" != 1 ] || echo '--force-device-scale-factor=1.2' >>"$t"
+	copy_file "$t" .config/helium-browser-flags.conf
+	rm "$t"
 	# omarchy default browser has no helium option; this is what it runs.
 	env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser helium.desktop
 	# Helium replaces the Google Chrome Omarchy installs. Web apps follow the
