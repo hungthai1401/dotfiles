@@ -6,7 +6,7 @@
 #   omarchy/setup.sh ibus fonts    only these steps
 #
 # Steps: packages tools tailscale ibus shell ufw awake docker datagrip chromium
-#        fonts bar nouveau
+#        helium fonts bar autostart nouveau
 #
 # Named setup.sh, not install.sh, so the macOS fresh.sh (which runs every
 # */install.sh) leaves it alone. Files this replaces in ~ go to the Trash.
@@ -15,7 +15,10 @@ set -euo pipefail
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 backup="$(dirname "$dir")/backup"
 trash="${XDG_DATA_HOME:-$HOME/.local/share}/Trash/files/omarchy-setup-$(date +%Y%m%d-%H%M%S)"
-font_size=11
+# Omarchy's text size in px: shell and GTK at 14, terminals at 14 * 9/12 = 11pt.
+text_size=14
+# foot, the default terminal, runs larger than the others.
+foot_font_size=13
 
 [ -d /usr/share/omarchy ] || {
 	echo 'This is not an Omarchy machine.' >&2
@@ -75,7 +78,10 @@ step_packages() {
 		yaml-language-server openfortivpn git-delta shellcheck shfmt httpie jless sd direnv \
 		entr watchexec hyperfine wget lsof strace bind mtr traceroute ncdu duf \
 		kubectx stern
-	yay -S --needed --noconfirm --answerdiff None --answerclean None vikey datagrip datagrip-jre
+	# Apps from Omarchy's own repo and Arch.
+	sudo pacman -S --needed --noconfirm helium-browser-bin zed omazed neovim mpv moonlight-qt \
+		freerdp fuse2 udiskie openbsd-netcat noto-fonts-cjk ttf-ia-writer
+	yay -S --needed --noconfirm --answerdiff None --answerclean None vikey datagrip datagrip-jre debtap
 }
 
 step_tools() {
@@ -201,21 +207,38 @@ step_chromium() {
 		-e '/^--gtk-version=4$/d' "$HOME/.config/chromium-flags.conf"
 }
 
+step_helium() {
+	say 'Helium as the default browser, under XWayland'
+	[ -e /usr/share/applications/helium.desktop ] || {
+		echo 'Helium is not installed; run the packages step first; skipping.' >&2
+		return 0
+	}
+	# Same reason as chromium: Vikey only reaches it through XIM.
+	copy_config helium-browser-flags.conf
+	# omarchy default browser has no helium option; this is what it runs.
+	env -u BROWSER XDG_CURRENT_DESKTOP= xdg-settings set default-web-browser helium.desktop
+}
+
 step_fonts() {
-	say "Terminal font size $font_size"
-	sed -i -E "s/^size = [0-9.]+$/size = $font_size/" "$HOME/.config/alacritty/alacritty.toml"
-	sed -i -E "s/^(font=[^:]*):size=[0-9.]+$/\1:size=$font_size/" "$HOME/.config/foot/foot.ini"
-	sed -i -E "s/^font-size = [0-9.]+$/font-size = $font_size/" "$HOME/.config/ghostty/config"
-	if grep -q '^font_size ' "$HOME/.config/kitty/kitty.conf"; then
-		sed -i -E "s/^font_size .*/font_size $font_size.0/" "$HOME/.config/kitty/kitty.conf"
-	else
-		printf '\nfont_size %s.0\n' "$font_size" >>"$HOME/.config/kitty/kitty.conf"
-	fi
+	say "Text size $text_size px, foot at $foot_font_size pt"
+	# Sets the shell's base size, GTK scaling and every terminal's font size.
+	omarchy-display-text-size "$text_size"
+	sed -i -E "s/^(font=[^:]*):size=[0-9.]+$/\1:size=$foot_font_size/" "$HOME/.config/foot/foot.ini"
 }
 
 step_bar() {
 	say 'Top bar'
 	copy_config omarchy/shell.json
+}
+
+step_autostart() {
+	say 'Autostart'
+	local f="$HOME/.config/hypr/autostart.lua"
+	# Guong Than, the company app (see README: installed by hand).
+	command -v guongthan >/dev/null || return 0
+	grep -q 'guongthan' "$f" && return 0
+	printf '\no.launch_on_start("guongthan --background")\n' >>"$f"
+	echo "added guongthan to ~/.config/hypr/autostart.lua"
 }
 
 step_nouveau() {
@@ -235,7 +258,7 @@ hl.config({
 EOF
 }
 
-steps=(packages tools tailscale ibus shell ufw awake docker datagrip chromium fonts bar nouveau)
+steps=(packages tools tailscale ibus shell ufw awake docker datagrip chromium helium fonts bar autostart nouveau)
 [ $# -eq 0 ] || steps=("$@")
 for s in "${steps[@]}"; do
 	declare -F "step_$s" >/dev/null || {
