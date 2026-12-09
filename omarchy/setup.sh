@@ -77,16 +77,29 @@ clone_once() { [ -d "$2" ] || git clone --depth 1 "$1" "$2"; }
 
 step_packages() {
 	say 'Packages'
-	sudo pacman -S --needed --noconfirm zsh the_silver_searcher tinyxxd glab gitleaks pass kubectl helm ibus
-	# Dev CLIs on top of what Omarchy ships (jq, fzf, ripgrep, fd, bat, eza, lazygit...).
+	# fzf ships with Omarchy, but .zshrc's fzf plugin needs it, so it is listed here too.
+	sudo pacman -S --needed --noconfirm zsh fzf the_silver_searcher tinyxxd glab gitleaks pass kubectl helm ibus
+	# Dev CLIs on top of what Omarchy ships (jq, ripgrep, fd, bat, eza, lazygit...).
 	sudo pacman -S --needed --noconfirm go-yq github-cli lazydocker ast-grep go yarn k9s uv \
 		yaml-language-server openfortivpn git-delta shellcheck shfmt httpie jless sd direnv \
 		entr watchexec hyperfine wget lsof strace bind mtr traceroute ncdu duf \
 		kubectx stern
 	# Apps from Omarchy's own repo and Arch. Coding agents are the ai step.
 	sudo pacman -S --needed --noconfirm helium-browser-bin zed omazed neovim mpv moonlight-qt \
-		freerdp fuse2 udiskie openbsd-netcat noto-fonts-cjk ttf-ia-writer
-	yay -S --needed --noconfirm --answerdiff None --answerclean None vikey datagrip datagrip-jre debtap
+		freerdp fuse2 udiskie openbsd-netcat ttf-ia-writer
+	# Omarchy may already have noto-fonts-cjk-vf, which provides noto-fonts-cjk and
+	# conflicts with it; --noconfirm answers no to the swap and the install fails.
+	pacman -T noto-fonts-cjk >/dev/null || sudo pacman -S --needed --noconfirm noto-fonts-cjk
+	yay -S --needed --noconfirm --answerdiff None --answerclean None datagrip datagrip-jre debtap
+	# Vikey left the AUR; vikey.app publishes the Arch package (sha256 pinned).
+	if ! pacman -Q vikey >/dev/null 2>&1; then
+		local v=1.0.31-1 t
+		t=$(mktemp -d)
+		curl -fsSL "https://vikey.app/downloads/vikey-$v-x86_64.pkg.tar.zst" -o "$t/vikey-$v-x86_64.pkg.tar.zst"
+		echo "47e8fdd477563b60bc7b48695e66904b1c6bcf8ccbfd385ffaa8c2b67bc84c19  $t/vikey-$v-x86_64.pkg.tar.zst" | sha256sum -c --quiet
+		sudo pacman -U --needed --noconfirm "$t/vikey-$v-x86_64.pkg.tar.zst"
+		rm -r "$t"
+	fi
 }
 
 step_tools() {
