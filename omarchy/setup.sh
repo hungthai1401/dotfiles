@@ -73,7 +73,21 @@ backup_ready() {
 	fi
 }
 
-clone_once() { [ -d "$2" ] || git clone --depth 1 "$1" "$2"; }
+# Clones $1 into $2 unless $2 is already a clone. backup/scripts/omarchy restore
+# creates ~/.oh-my-zsh/custom before Oh My Zsh is cloned, so a $2 that exists
+# gets the clone merged in, keeping the files already there.
+clone_once() {
+	local t
+	[ ! -d "$2/.git" ] || return 0
+	if [ ! -d "$2" ]; then
+		git clone --depth 1 "$1" "$2"
+		return
+	fi
+	t=$(mktemp -d)
+	git clone --depth 1 "$1" "$t/repo"
+	cp -r --update=none "$t/repo/." "$2/"
+	rm -rf "$t"
+}
 
 step_packages() {
 	say 'Packages'
