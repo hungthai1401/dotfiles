@@ -16,7 +16,11 @@ gh auth login
 gh repo clone hungthai1401/backup ~/.dotfiles/backup
 ~/.dotfiles/backup/scripts/restore
 ```
-4. Restart your computer to finalize the process
+4. Keep Spotlight and Time Machine out of the folders AI agents and caches rewrite all day. Give your terminal Full Disk Access first (System Settings > Privacy & Security), since both lists need it even under sudo. Safe to run again; `--status` shows what is excluded and what Spotlight still indexes:
+```bash
+~/.dotfiles/scripts/exclude-busy-folders.sh
+```
+5. Restart your computer to finalize the process
 
 ## Setting up Omarchy
 See [omarchy/README.md](omarchy/README.md).
