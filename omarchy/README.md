@@ -6,6 +6,7 @@
 | --- | --- |
 | `packages` | pacman: zsh, fzf, the_silver_searcher, tinyxxd, glab, gitleaks, pass, kubectl, helm, ibus, plus dev CLIs (yq, gh, k9s, delta, shellcheck, httpie...) and apps (Helium, Zed, omazed, mpv, Moonlight, FreeRDP); the full list is in `setup.sh`. AUR: datagrip, datagrip-jre, debtap. Vikey from the Arch package on vikey.app (sha256 pinned) |
 | `tools` | transcrypt 2.3.2 (sha256 pinned) and dcg into `~/.local/bin` |
+| `mise` | `config/mise/config.toml` linked to `~/.config/mise/config.toml`, then `mise install`: Node and the Bitwarden CLI (`bw`). Add a tool with `mise use -g <tool>` and commit the change here |
 | `ai` | coding agents through `omarchy install ai cli`, picked from a menu where Claude Code and Codex start ticked. `AI_AGENTS="claude codex"` skips the menu and `AI_AGENTS=none` installs none; the menu's list is `ai_agents` in `setup.sh` |
 | `paseo` | the Paseo desktop app from the `hungthai1401/app` releases, through `install-paseo.sh`; run that script again to update |
 | `tailscale` | Omarchy's own installer, which asks you to log in |
@@ -51,7 +52,7 @@ Some things stay manual because they need a secret or a browser:
 
 ## Where things live
 
-Files that only this setup owns are symlinked from `config/`, so edits in `~/.config` show up in `git diff` here. That covers the IBus env files in `environment.d` and `uwsm/env.d`. Files that Omarchy or the app rewrites in place are copied instead, because rewriting a symlink leaves a plain file: `ibus-daemon.service`, `shell.json`, the Helium flags, the DataGrip VM options and keymap, and the Vikey settings. Copy a changed one back here by hand.
+Files that only this setup owns are symlinked from `config/`, so edits in `~/.config` show up in `git diff` here. That covers the IBus env files in `environment.d` and `uwsm/env.d`, and the global mise config. Files that Omarchy or the app rewrites in place are copied instead, because rewriting a symlink leaves a plain file: `ibus-daemon.service`, `shell.json`, the Helium flags, the DataGrip VM options and keymap, and the Vikey settings. Copy a changed one back here by hand.
 
 Personal and work files (SSH keys, git identity, kube configs, Claude Code, Paseo, herdr) are not in this public repo. They live in the private backup repo, and `backup/scripts/omarchy` syncs them.
 

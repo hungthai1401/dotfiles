@@ -5,7 +5,7 @@
 #   omarchy/setup.sh               all steps, in order
 #   omarchy/setup.sh ibus fonts    only these steps
 #
-# Steps: packages tools ai paseo tailscale ibus shell ufw awake docker datagrip
+# Steps: packages tools mise ai paseo tailscale ibus shell ufw awake docker datagrip
 #        chromium helium fonts bar autostart nouveau
 #
 # Named setup.sh, not install.sh, so the macOS fresh.sh (which runs every
@@ -135,6 +135,13 @@ step_tools() {
 	# Same installer as ai/install.sh; it also adds dcg's Claude Code hook.
 	command -v dcg >/dev/null ||
 		curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/destructive_command_guard/main/install.sh?$(date +%s)" | bash -s -- --easy-mode
+}
+
+step_mise() {
+	say 'mise tools'
+	# mise use -g writes through the symlink, so new tools land in the repo.
+	link_config mise/config.toml
+	mise install
 }
 
 step_ai() {
@@ -340,7 +347,7 @@ hl.config({
 EOF
 }
 
-steps=(packages tools ai paseo tailscale ibus shell ufw awake docker datagrip chromium helium fonts bar autostart nouveau)
+steps=(packages tools mise ai paseo tailscale ibus shell ufw awake docker datagrip chromium helium fonts bar autostart nouveau)
 [ $# -eq 0 ] || steps=("$@")
 for s in "${steps[@]}"; do
 	declare -F "step_$s" >/dev/null || {
