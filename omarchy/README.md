@@ -4,7 +4,7 @@
 
 | Step | What it does |
 | --- | --- |
-| `packages` | pacman: zsh, fzf, the_silver_searcher, tinyxxd, glab, gitleaks, pass, kubectl, helm, ibus, plus dev CLIs (yq, gh, k9s, delta, shellcheck, httpie...) and apps (Helium, Zed, omazed, mpv, Moonlight, FreeRDP); the full list is in `setup.sh`. AUR: datagrip, datagrip-jre, debtap. Vikey from the Arch package on vikey.app (sha256 pinned) |
+| `packages` | pacman: zsh, fzf, the_silver_searcher, tinyxxd, glab, gitleaks, kubectl, helm, ibus, plus dev CLIs (yq, gh, k9s, delta, shellcheck, httpie...) and apps (Helium, Zed, omazed, mpv, Moonlight, FreeRDP); the full list is in `setup.sh`. AUR: datagrip, datagrip-jre, debtap. Vikey from the Arch package on vikey.app (sha256 pinned) |
 | `tools` | transcrypt 2.3.2 (sha256 pinned) and dcg into `~/.local/bin` |
 | `mise` | `config/mise/config.toml` linked to `~/.config/mise/config.toml`, then `mise install`: Node and the Bitwarden CLI (`bw`). Add a tool with `mise use -g <tool>` and commit the change here |
 | `ai` | coding agents through `omarchy install ai cli`, picked from a menu where Claude Code and Codex start ticked. `AI_AGENTS="claude codex"` skips the menu and `AI_AGENTS=none` installs none; the menu's list is `ai_agents` in `setup.sh` |
@@ -42,7 +42,6 @@ Then reboot. The input method and the docker group only change for a new login, 
 Some things stay manual because they need a secret or a browser:
 
 - `glab auth login --hostname gitlab.ggg.com.vn`, plus the HTTPS line in `~/.git-credentials`
-- `git clone git@github.com:hungthai1401/password-store.git ~/.password-store` (needs the GPG key)
 - agent logins: `omarchy agent account copy <ssh-host>` copies them from the old machine over SSH, or sign in again with `omarchy agent account add`
 - Guong Than, the company app: a `.deb` from ggg.com.vn turned into a package with `debtap`; it is on no repo, so `setup.sh autostart` skips until it is installed
 - Rex: its pacman repo (`/etc/pacman.d/rex.conf`, included from `/etc/pacman.conf`), then `sudo pacman -S rex`

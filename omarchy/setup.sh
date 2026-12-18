@@ -97,7 +97,7 @@ clone_once() {
 step_packages() {
 	say 'Packages'
 	# fzf ships with Omarchy, but .zshrc's fzf plugin needs it, so it is listed here too.
-	sudo pacman -S --needed --noconfirm zsh fzf the_silver_searcher tinyxxd glab gitleaks pass kubectl helm ibus
+	sudo pacman -S --needed --noconfirm zsh fzf the_silver_searcher tinyxxd glab gitleaks kubectl helm ibus
 	# Dev CLIs on top of what Omarchy ships (jq, ripgrep, fd, bat, eza, lazygit...).
 	sudo pacman -S --needed --noconfirm go-yq github-cli lazydocker ast-grep go yarn k9s uv \
 		yaml-language-server openfortivpn git-delta shellcheck shfmt httpie jless sd direnv \

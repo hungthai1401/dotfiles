@@ -94,13 +94,5 @@ brew "kubernetes-cli"
 # Agent multiplexer that lives in your terminal
 brew "herdr"
 
-# Password manager
-brew "pass"
-# Pinentry for GPG on Mac
-brew "pinentry-mac"
-# Custom GPG pinentry program for macOS that allows using Touch ID for fetching the password from
-# the macOS keychain.
-brew "jorgelbg/tap/pinentry-touchid", trusted: true
-
 # Mac App Store
 #mas "Perplexity", id: 6714467650
