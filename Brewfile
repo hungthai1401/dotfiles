@@ -94,5 +94,8 @@ brew "kubernetes-cli"
 # Agent multiplexer that lives in your terminal
 brew "herdr"
 
+# Password manager CLI (Bitwarden)
+brew "bitwarden-cli"
+
 # Mac App Store
 #mas "Perplexity", id: 6714467650
