@@ -8,7 +8,7 @@
 | `tools` | transcrypt 2.3.2 (sha256 pinned) and dcg into `~/.local/bin` |
 | `mise` | `config/mise/config.toml` linked to `~/.config/mise/config.toml`, then `mise install`: Node and the Bitwarden CLI (`bw`). Add a tool with `mise use -g <tool>` and commit the change here |
 | `ai` | coding agents through `omarchy install ai cli`, picked from a menu where Claude Code and Codex start ticked. `AI_AGENTS="claude codex"` skips the menu and `AI_AGENTS=none` installs none; the menu's list is `ai_agents` in `setup.sh` |
-| `paseo` | the Paseo desktop app from the `hungthai1401/app` releases, through `install-paseo.sh`; run that script again to update |
+| `paseo` | the Paseo desktop app from the `hungthai1401/app` releases, as `~/Applications/Paseo-<arch>.AppImage`, which updates itself; under XWayland, plus `--force-device-scale-factor=1.2` where `GDK_SCALE` is 1 (`install-paseo.sh`) |
 | `tailscale` | Omarchy's own installer, which asks you to log in |
 | `ibus` | IBus with Vikey instead of Fcitx5: env files, `ibus-daemon.service` (panel icon in the Omarchy bar), Fcitx5 masked |
 | `shell` | Oh My Zsh with its plugins and the Dracula theme; `.zshrc` and `.zprofile` from the backup repo; login shell set to zsh |

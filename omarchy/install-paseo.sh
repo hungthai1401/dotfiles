@@ -1,34 +1,36 @@
 #!/usr/bin/env bash
-# Install or update the Paseo desktop app from GitHub releases.
+# Install the Paseo desktop app from the hungthai1401/app releases.
 #
-# Usage: install-paseo.sh [tag]      e.g. install-paseo.sh v0.16.2-2
+# Usage: install-paseo.sh [tag]      e.g. install-paseo.sh v0.22.4-1
 #   no tag -> latest release of $PASEO_REPO
 #
-# The release AppImage is extracted instead of run, so the app no longer runs
-# from a FUSE mount under /tmp, and its built-in updater (which points at
-# upstream getpaseo/paseo) stays off. Layout under $PASEO_APP_DIR
-# (default ~/Applications/Paseo):
-#   <version>/   one extracted build per release
-#   current  ->  <version>, the build the launcher runs
-# Builds no process runs from are deleted, as is the old single-file
-# ~/Applications/Paseo.AppImage. To go back, run the script with an older tag.
+# The release AppImage goes to $PASEO_APPIMAGE (default
+# ~/Applications/Paseo-<arch>.AppImage, the asset's own name) and the launcher
+# runs that file. Fork builds then update themselves from the same releases:
+# electron-updater overwrites the file in place. It only does that when the app
+# starts from the AppImage file, which sets $APPIMAGE; an extracted copy checks,
+# finds no updater, and reports that it is up to date. Rerunning the script
+# installs the latest release, or the given tag, if the file differs from it.
+# An older tag only sticks with updates set to Off in Paseo's settings.
 #
-# Quitting the app leaves its daemon running, and the next launch reuses that
-# daemon even from another build (fork builds all report the same daemon
-# version). So the script stops a daemon that runs from any other build; the
-# next app launch starts it from this one. Stopping the daemon ends running
-# agents. Quit the app before running this.
+# Launcher flags: --ozone-platform=x11, because IBus (Vikey) only reaches
+# Electron through XWayland on Hyprland. Under XWayland Paseo draws at
+# GDK_SCALE, which is too small on a 1080p screen at scale 1, so only there it
+# also gets --force-device-scale-factor=1.2, the same rule as Helium in
+# setup.sh. Paseo adds --class=Paseo itself.
 #
-# Chromium flags for the launcher come from $PASEO_FLAGS_FILE
-# (default ~/.config/paseo-flags.conf), one per line, like chromium-flags.conf.
-# The file is created with --ozone-platform=x11 when missing: IBus (Vikey) only
-# reaches Electron through XWayland on Hyprland. Rerun the script after editing it.
+# The old layout goes once nothing runs from it: builds extracted under
+# ~/Applications/Paseo, the single-file ~/Applications/Paseo.AppImage, and
+# ~/.config/paseo-flags.conf. Quitting the app leaves its daemon running, and
+# the next launch reuses that daemon even from another build, so a daemon from
+# an extracted build is stopped first; that ends running agents. Quit the app
+# before running this.
 set -euo pipefail
 
 REPO="${PASEO_REPO:-hungthai1401/app}"
-APP_DIR="${PASEO_APP_DIR:-$HOME/Applications/Paseo}"
+OLD_DIR="$HOME/Applications/Paseo"
 LEGACY_APPIMAGE="$HOME/Applications/Paseo.AppImage"
-FLAGS_FILE="${PASEO_FLAGS_FILE:-$HOME/.config/paseo-flags.conf}"
+OLD_FLAGS_FILE="$HOME/.config/paseo-flags.conf"
 DESKTOP_FILE="$HOME/.local/share/applications/paseo.desktop"
 
 for cmd in curl jq sha256sum; do
@@ -40,14 +42,16 @@ case "$(uname -m)" in
   aarch64 | arm64) arch=arm64 ;;
   *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
+asset="Paseo-$arch.AppImage"
+APPIMAGE_FILE="${PASEO_APPIMAGE:-$HOME/Applications/$asset}"
 
 # One line per process running a Paseo build: pid, executable, command line.
-# Matches extracted builds, AppImage mounts and the AppImage runtime itself.
+# Matches extracted builds, AppImage mounts and the AppImage runtimes.
 paseo_procs() {
   local p exe
   for p in /proc/[0-9]*; do
     exe=$(readlink "$p/exe" 2>/dev/null) || continue
-    [[ $exe == */Paseo.bin || $exe == "$LEGACY_APPIMAGE"* ]] || continue
+    [[ $exe == */Paseo.bin || $exe == "$APPIMAGE_FILE" || $exe == "$LEGACY_APPIMAGE"* ]] || continue
     printf '%s\t%s\t%s\n' "${p#/proc/}" "$exe" "$(tr '\0' ' ' <"$p/cmdline" 2>/dev/null)"
   done
 }
@@ -78,126 +82,118 @@ curl_args=(-fsSL -H 'Accept: application/vnd.github+json')
 release=$(curl "${curl_args[@]}" "$api")
 
 tag=$(jq -r '.tag_name' <<<"$release")
-version=${tag#v}
-asset="Paseo-$version-$arch.AppImage"
 url=$(jq -r --arg n "$asset" '.assets[] | select(.name == $n) | .browser_download_url' <<<"$release")
 digest=$(jq -r --arg n "$asset" '.assets[] | select(.name == $n) | .digest // empty' <<<"$release")
 sha=${digest#sha256:}
 [[ -n $url ]] || { echo "release $tag has no asset $asset" >&2; exit 1; }
 
-mkdir -p "$APP_DIR"
-APP_DIR=$(realpath "$APP_DIR")
-dest="$APP_DIR/$version"
-
-# The AppImage digest is kept beside the build so a re-published tag is noticed.
-if [[ -x $dest/AppRun && ( -z $sha || $(cat "$dest/.appimage-sha256" 2>/dev/null) == "$sha" ) ]]; then
-  echo "Paseo $version is already installed at $dest"
+mkdir -p "$(dirname "$APPIMAGE_FILE")"
+if [[ -x $APPIMAGE_FILE && -n $sha && $(sha256sum "$APPIMAGE_FILE" | cut -d' ' -f1) == "$sha" ]]; then
+  echo "Paseo $tag is already installed at $APPIMAGE_FILE"
 else
-  if [[ -n $(procs_under "$dest/") ]]; then
-    echo "Paseo is running from $dest; quit it and rerun this script" >&2
-    exit 1
-  fi
   echo "downloading $asset ($tag)"
-  staging=$(mktemp -d "$APP_DIR/.staging.XXXXXX")
-  trap 'rm -rf "$staging"' EXIT
-  curl -fL --progress-bar -o "$staging/Paseo.AppImage" "$url"
+  part=$(mktemp "$APPIMAGE_FILE.part.XXXXXX")
+  trap 'rm -f "$part"' EXIT
+  curl -fL --progress-bar -o "$part" "$url"
   if [[ -n $sha ]]; then
-    echo "$sha  $staging/Paseo.AppImage" | sha256sum -c --quiet - \
+    echo "$sha  $part" | sha256sum -c --quiet - \
       || { echo "sha256 mismatch for $asset" >&2; exit 1; }
   else
     echo "warning: release has no digest, skipping sha256 check" >&2
   fi
-  chmod 755 "$staging/Paseo.AppImage"
-  echo "extracting to $dest"
-  (cd "$staging" && ./Paseo.AppImage --appimage-extract >/dev/null)
-  if [[ -n $sha ]]; then echo "$sha" >"$staging/squashfs-root/.appimage-sha256"; fi
-  rm -rf "$dest"
-  mv "$staging/squashfs-root" "$dest"
-  rm -rf "$staging"
+  chmod 755 "$part"
+  # A running copy keeps its old inode; the next launch gets this one.
+  mv -f "$part" "$APPIMAGE_FILE"
   trap - EXIT
+  echo "Paseo $tag installed: $APPIMAGE_FILE"
+  [[ -z $(procs_under "$APPIMAGE_FILE") ]] || echo "Paseo is running; restart it to use $tag"
 fi
-ln -sfn "$version" "$APP_DIR/current"
 
-if [[ ! -f $FLAGS_FILE ]]; then
-  mkdir -p "$(dirname "$FLAGS_FILE")"
-  cat >"$FLAGS_FILE" <<'EOF'
-# Chromium flags for the Paseo desktop launcher, one per line.
-# Applied by ~/Projects/paseo-app/install-paseo.sh; rerun it after editing.
-# IBus (Vikey) cannot reach Wayland-native Electron on Hyprland, so run Paseo
-# under XWayland to type Vietnamese.
---ozone-platform=x11
-EOF
-  echo "created $FLAGS_FILE"
-fi
-flags=$(sed -e 's/#.*//' "$FLAGS_FILE" | xargs)
+# Over SSH GDK_SCALE is not in the environment; the session's systemd
+# environment has it.
+scale=${GDK_SCALE:-$(systemctl --user show-environment 2>/dev/null | sed -n 's/^GDK_SCALE=//p')}
+flags=--ozone-platform=x11
+[[ $scale != 1 ]] || flags+=" --force-device-scale-factor=1.2"
 
-mkdir -p "$(dirname "$DESKTOP_FILE")"
-cat >"$DESKTOP_FILE" <<EOF
+desktop=$(mktemp)
+cat >"$desktop" <<EOF
 [Desktop Entry]
 Name=Paseo
 Comment=Paseo desktop app (Electron wrapper)
-Exec=$APP_DIR/current/AppRun ${flags:+$flags }--class=Paseo %U
+# Written by install-paseo.sh in the dotfiles repo; the flags are explained there.
+Exec=$APPIMAGE_FILE $flags %U
 Terminal=false
 Type=Application
 Icon=Paseo
 StartupWMClass=Paseo
 MimeType=x-scheme-handler/paseo;
 Categories=Development;
-X-AppImage-Version=$version
 EOF
-if command -v update-desktop-database >/dev/null; then
-  update-desktop-database "$(dirname "$DESKTOP_FILE")" || true
+if cmp -s "$desktop" "$DESKTOP_FILE"; then
+  rm "$desktop"
+else
+  mkdir -p "$(dirname "$DESKTOP_FILE")"
+  mv "$desktop" "$DESKTOP_FILE"
+  chmod 644 "$DESKTOP_FILE"
+  echo "wrote $DESKTOP_FILE"
+  if command -v update-desktop-database >/dev/null; then
+    update-desktop-database "$(dirname "$DESKTOP_FILE")" || true
+  fi
 fi
+echo "launcher flags: $flags"
 
-echo "Paseo $version installed: $dest"
-echo "launcher flags: ${flags:-none}"
-
-# A daemon from another build keeps running after the app quits; stop it with
-# the CLI of its own build so the next launch starts this one.
+# The old layout from here on.
 stopped=
-supervisor=$(paseo_procs | awk -F'\t' '$3 ~ /^Paseo Supervisor/ && !n++ { print $1 }')
-if [[ -n $supervisor ]]; then
-  build=$(dirname "$(readlink "/proc/$supervisor/exe")")
-  if [[ $build != "$dest" ]]; then
+if [[ -d $OLD_DIR ]]; then
+  # A daemon from an extracted build keeps running after the app quits; stop it
+  # with the CLI of its own build so the next launch starts it from the AppImage.
+  supervisor=$(paseo_procs | awk -F'\t' -v d="$OLD_DIR/" '$3 ~ /^Paseo Supervisor/ && index($2, d) == 1 && !n++ { print $1 }')
+  if [[ -n $supervisor ]]; then
+    build=$(dirname "$(readlink "/proc/$supervisor/exe")")
     if ui_running; then
-      echo "the Paseo daemon runs from another build ($build); quit Paseo and rerun this script" >&2
+      echo "the Paseo daemon runs from $build; quit Paseo and rerun this script" >&2
       exit 1
     fi
     echo "stopping the Paseo daemon running from $build"
     "$build/resources/bin/paseo" daemon stop
     stopped=1
   fi
-elif ui_running && [[ -z $(procs_under "$dest/") ]]; then
-  echo "Paseo is running another build; restart it to use $version"
-fi
 
-# Processes from the stopped build (terminal worker, AppImage runtime) exit
-# shortly after the daemon; give them a few seconds before cleaning up.
-if [[ -n $stopped ]]; then
-  for _ in {1..10}; do
-    [[ -z $(paseo_procs | awk -F'\t' -v d="$dest/" 'index($2, d) != 1') ]] && break
-    sleep 1
-  done
-fi
-
-for dir in "$APP_DIR"/*/; do
-  dir=${dir%/}
-  [[ -L $dir || $dir == "$dest" || ! -e $dir/AppRun ]] && continue
-  pids=$(procs_under "$dir/" | xargs)
-  if [[ -n $pids ]]; then
-    echo "kept $dir: still used by pid $pids"
-  else
-    rm -rf "$dir"
-    echo "removed $dir"
+  # Processes from the stopped build (terminal worker) exit shortly after the
+  # daemon; give them a few seconds before cleaning up.
+  if [[ -n $stopped ]]; then
+    for _ in {1..10}; do
+      [[ -z $(procs_under "$OLD_DIR/") ]] && break
+      sleep 1
+    done
   fi
-done
+
+  for dir in "$OLD_DIR"/*/; do
+    dir=${dir%/}
+    [[ -L $dir || ! -e $dir/AppRun ]] && continue
+    pids=$(procs_under "$dir/" | xargs)
+    if [[ -n $pids ]]; then
+      echo "kept $dir: still used by pid $pids"
+    else
+      rm -rf "$dir"
+      echo "removed $dir"
+    fi
+  done
+  [[ ! -L $OLD_DIR/current || -e $OLD_DIR/current ]] || rm "$OLD_DIR/current"
+  if rmdir "$OLD_DIR" 2>/dev/null; then echo "removed $OLD_DIR"; fi
+fi
 
 if [[ -e $LEGACY_APPIMAGE ]]; then
-  pids=$(paseo_procs | awk -F'\t' -v f="$LEGACY_APPIMAGE" 'index($2, f) == 1 || $2 ~ /^\/tmp\/\.mount_Paseo/ { print $1 }' | xargs)
+  pids=$(procs_under "$LEGACY_APPIMAGE" | xargs)
   if [[ -n $pids ]]; then
     echo "kept $LEGACY_APPIMAGE: still used by pid $pids"
   else
     rm -f "$LEGACY_APPIMAGE" "$LEGACY_APPIMAGE".part.*
     echo "removed $LEGACY_APPIMAGE"
   fi
+fi
+
+if [[ -e $OLD_FLAGS_FILE ]]; then
+  rm "$OLD_FLAGS_FILE"
+  echo "removed $OLD_FLAGS_FILE; the flags are set in this script now"
 fi

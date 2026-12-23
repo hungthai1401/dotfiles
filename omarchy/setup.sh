@@ -165,12 +165,9 @@ step_ai() {
 
 step_paseo() {
 	say 'Paseo desktop app'
-	# From the hungthai1401/app releases, extracted under ~/Applications/Paseo.
-	# Run omarchy/install-paseo.sh again to update it.
-	[ ! -e "$HOME/Applications/Paseo/current" ] || {
-		echo 'Paseo is already installed'
-		return 0
-	}
+	# The AppImage from the hungthai1401/app releases, which then updates itself.
+	# The script skips the download when the file already matches the release,
+	# and moves an install from the old extracted layout over.
 	"$dir/install-paseo.sh"
 }
 
